@@ -1,5 +1,5 @@
-// Progreso de la alumna. Vive en el navegador (localStorage); si se activa la sincronización,
-// «nube.js» sube además una copia cifrada para verlo igual en otros dispositivos.
+// Progreso de la alumna. Vive en el navegador (localStorage); con la sesión iniciada,
+// «nube.js» lo guarda además en su cuenta para verlo igual en otros dispositivos.
 import { SEMANAS, LECCIONES, POR_ID, RUBRICA, VIDEOS, pasosDe, NOTA_MINIMA, esFestivo } from './datos.js';
 import { sumar, lunesDe, diaSemana, hoyISO } from './util.js';
 

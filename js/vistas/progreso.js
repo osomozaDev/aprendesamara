@@ -1,7 +1,7 @@
 // Progreso: módulos, notas, requisitos de la evaluación final y copia de seguridad.
 import { CURSO, SEMANAS, RUBRICA, NOTA_MINIMA } from '../datos.js';
 import { E, guardar, calendario, hecha, estadoDe, resumen, exportar, importar, borrarTodo } from '../estado.js';
-import * as sincro from '../sincro.js';
+import * as cuenta from '../cuenta.js';
 import { estado as estadoNube } from '../nube.js';
 import { $, esc, fmt, hoyISO, dos, decimal, descargar } from '../util.js';
 import { ico, icoTipo, aviso, refrescar, actualizarCabecera } from '../ui.js';
@@ -105,12 +105,12 @@ export const pintar = () => {
         <textarea rows="8" data-balance aria-label="Mi balance final">${esc(E.balance || '')}</textarea></label>
     </section>
 
-    ${sincro.bloque()}
+    ${cuenta.bloque()}
 
     <section class="bloque">
       <div class="bloque-cab"><div>
         <h2>Tus datos</h2>
-        <p class="apagado">El progreso, las respuestas y las notas se guardan en este dispositivo y navegador. Si no sincronizas, haz una copia antes de cambiar de móvil u ordenador.</p>
+        <p class="apagado">${estadoNube().sesion ? 'El progreso, las respuestas y las notas se guardan en tu cuenta y en este dispositivo. Aquí puedes llevarte además una copia en un archivo.' : 'El progreso, las respuestas y las notas se guardan en este dispositivo y navegador. Si no entras con tu usuario, haz una copia antes de cambiar de móvil u ordenador.'}</p>
       </div></div>
       <div class="fila-botones">
         <button class="btn secundario" data-accion="exportar">${ico('descarga')} Guardar una copia</button>
@@ -125,7 +125,7 @@ export const pintar = () => {
 
 export const montar = (raiz) => {
   montarComunes(raiz);
-  sincro.montar(raiz);
+  cuenta.montar(raiz);
   raiz.addEventListener('toggle', (e) => {
     const d = e.target.closest?.('details.mod');
     if (d) d.open ? abiertos.add(Number(d.dataset.n)) : abiertos.delete(Number(d.dataset.n));
@@ -159,7 +159,7 @@ export const montar = (raiz) => {
     } else if (b.dataset.accion === 'importar') {
       $('#archivo', raiz).click();
     } else if (b.dataset.accion === 'borrar') {
-      const donde = estadoNube().activa ? 'de este dispositivo y de los que sincronizan con él' : 'de este dispositivo';
+      const donde = estadoNube().sesion ? 'de tu cuenta, en todos tus dispositivos' : 'de este dispositivo';
       if (confirm(`Se borrará todo el progreso, las respuestas y las notas ${donde}. ¿Empezar de cero?`)) {
         borrarTodo();
         actualizarCabecera();

@@ -2,3 +2,6 @@
 .claude/
 .wrangler/
 node_modules/
+
+# Enlaces de alta y otras notas locales: nunca al repositorio
+*.local.md

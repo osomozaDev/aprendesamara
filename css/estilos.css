@@ -46,6 +46,7 @@ img { display: block; max-width: 100%; }
 :focus-visible { outline: 2px solid var(--marron); outline-offset: 2px; }
 main:focus { outline: none; }
 ::selection { background: var(--arena-2); }
+[hidden] { display: none !important; }
 
 .ico { width: 20px; height: 20px; flex: none; }
 
@@ -69,7 +70,7 @@ main:focus { outline: none; }
 /* ---------- Navegación inferior (móvil) ---------- */
 .pie-nav {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-  display: grid; grid-template-columns: repeat(5, 1fr);
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
   padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
   background: rgba(255, 250, 242, 0.97); backdrop-filter: blur(12px);
   border-top: 1px solid var(--linea);
@@ -78,6 +79,8 @@ main:focus { outline: none; }
 .pie-nav a.activo { color: var(--marron); }
 .pie-nav .ico { width: 23px; height: 23px; }
 body[data-vista="curso"] .pie-nav { display: none; }
+/* Pantallas de acceso: sin menús, solo la marca. */
+body.sin-nav .cab-nav, body.sin-nav .pie-nav, body.sin-nav .cab-prog { display: none; }
 
 /* ---------- Piezas comunes ---------- */
 .pagina { max-width: 1040px; margin: 0 auto; padding: 24px 16px 110px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
@@ -138,13 +141,13 @@ body[data-vista="curso"] .pie-nav { display: none; }
 .campo > small { color: var(--gris); font-size: 13.5px; }
 .campo.obs > span { font-size: 13px; letter-spacing: 0.05em; text-transform: uppercase; }
 .guardado { font-style: normal; font-weight: 500; color: var(--gris); font-size: 13px; text-transform: none; letter-spacing: 0; }
-textarea, input[type="date"], input[type="text"] {
+textarea, input[type="date"], input[type="text"], input[type="password"], select {
   width: 100%; padding: 12px 14px;
   border: 1px solid var(--campo); border-radius: 6px; background: var(--papel);
   font-size: 16px; line-height: 1.5; resize: vertical;
 }
 textarea::placeholder { color: #9a8676; }
-textarea:focus, input[type="date"]:focus { outline: 2px solid var(--marron); outline-offset: 0; background: #fffdf9; }
+textarea:focus, input[type="date"]:focus, input[type="text"]:focus, input[type="password"]:focus, select:focus { outline: 2px solid var(--marron); outline-offset: 0; background: #fffdf9; }
 .casilla { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
 .casilla input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--marron); flex: none; }
 .casilla small { display: block; color: var(--gris); font-size: 13.5px; font-weight: 400; }
@@ -335,8 +338,32 @@ textarea:focus, input[type="date"]:focus { outline: 2px solid var(--marron); out
 .sincro-estado i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--marron); }
 .sincro-estado.pendiente i { background: var(--hoy); }
 .sincro-estado.fallo i { background: var(--rojo); }
-.codigo { padding: 14px 10px; border-radius: 6px; background: var(--arena); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 19px; font-weight: 700; letter-spacing: 0.06em; text-align: center; overflow-wrap: anywhere; user-select: all; }
-.entrada-codigo { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.04em; text-transform: uppercase; }
+.enlace-caja { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; line-height: 1.45; word-break: break-all; resize: none; background: var(--arena); }
+.btn.cargando { opacity: 0.7; cursor: progress; }
+.btn-enlace { justify-self: start; padding: 8px 0; border: 0; background: none; color: var(--marron); font-size: 14px; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* ---------- Entrar y elegir contraseña ---------- */
+.pagina.acceso { max-width: 480px; padding-top: 28px; padding-bottom: 48px; }
+.acceso-caja { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 24px 20px; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--fondo); }
+.acceso-caja h1 { font-size: 30px; line-height: 1.15; overflow-wrap: break-word; }
+.acceso-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+
+/* ---------- Administración ---------- */
+.usuarios { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.usuario { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 18px 16px; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--fondo); }
+.usuario-cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px 16px; }
+.usuario-cab > :first-child { min-width: 0; }
+.usuario-cab h2 { font-size: 26px; overflow-wrap: break-word; }
+.usuario-cab h2 small { font-family: var(--sans); font-size: 14px; font-weight: 600; color: var(--gris); }
+button.teja { width: 100%; font: inherit; text-align: left; background: none; cursor: pointer; }
+.det-tit { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.det-tit small { font-weight: 600; color: var(--gris); letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.det-lista { display: grid; gap: 6px; }
+.det-lista li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 12px; border-radius: 6px; background: var(--arena); font-size: 15px; }
+.det-lista li.ok { background: var(--arena-2); }
+.det-lista li > span { min-width: 0; }
+.det-lista li > small { flex: none; max-width: 46%; color: var(--gris); font-size: 13px; text-align: right; }
+.det-lista li > span small { display: block; color: var(--gris); font-size: 13px; }
 .error { color: var(--rojo); font-size: 14.5px; font-weight: 600; }
 .lista-pausas li { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--linea-2); font-size: 15px; }
 #aviso {

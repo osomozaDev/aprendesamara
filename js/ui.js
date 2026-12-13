@@ -32,6 +32,7 @@ const TRAZOS = {
   sincro: '<path d="M19 5v4.5h-4.5"/><path d="M5 19v-4.5h4.5"/><path d="M18.4 9.5A7 7 0 0 0 6 8.2M5.6 14.5A7 7 0 0 0 18 15.8"/>',
   copiar: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 5.5V5A1.5 1.5 0 0 0 14 3.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h.5"/>',
   movil: '<rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 17.8h2"/>',
+  mas: '<path d="M12 5v14M5 12h14"/>',
 };
 
 export const ico = (nombre, clase = '') =>
