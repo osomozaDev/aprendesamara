@@ -533,8 +533,8 @@ li.ok .req-ico { background: var(--marron); border-color: var(--marron); }
   .pag-cab { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
   .solo-ancho { display: inline; }
   .tejas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .hoy { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
-  .hoy-img { aspect-ratio: auto; min-height: 320px; }
+  .hoy { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; }
+  .hoy-img { aspect-ratio: 16 / 9; margin: 24px 0 24px 24px; border-radius: 8px; }
   .hoy-cuerpo { padding: 28px; gap: 10px; }
   .hoy-cuerpo h2 { font-size: 36px; }
   .hoy-botones .btn.grande { flex: 0 1 auto; }

@@ -1,5 +1,5 @@
 // Reproductor del curso: vídeo a la izquierda, temario a la derecha, pestañas debajo.
-import { SEMANAS, LECCIONES, POR_ID, VIDEOS, RUBRICA, FICHA, CURSO, NOTA_MINIMA, pasosDe } from '../datos.js';
+import { SEMANAS, LECCIONES, POR_ID, VIDEOS, RUBRICA, FICHA, CURSO, NOTA_MINIMA, pasosDe, miniatura } from '../datos.js';
 import { E, guardar, calendario, hecha, estadoDe, marcarHecha, pasoHecho, fijarPaso, segundosDe, notaSemana, resumen } from '../estado.js';
 import { $, esc, fmt, hoyISO, dos, reloj, minutos, decimal, retardo } from '../util.js';
 import { ico, icoTipo, aviso, actualizarCabecera } from '../ui.js';
@@ -63,7 +63,7 @@ const escenario = (l) => {
   }
   const img =
     v.tipo === 'youtube'
-      ? `<img class="poster-img" src="https://i.ytimg.com/vi/${v.id}/${{ sd: 'sddefault', hq: 'hqdefault' }[v.mini] || 'maxresdefault'}.jpg" data-alt="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="">`
+      ? `<img class="poster-img" src="${miniatura(v, true)}" data-alt="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="">`
       : '';
   const pie = `<div class="poster-pie">
       <span class="esc-etq">${esc(v.canal)}</span>

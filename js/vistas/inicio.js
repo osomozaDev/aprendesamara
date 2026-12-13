@@ -1,6 +1,6 @@
 // Inicio: qué toca hoy, la semana en curso, el recorrido y el progreso.
 // También exporta las piezas que comparten varias pantallas.
-import { CURSO, SEMANAS, LECCIONES, VIDEOS, TELEFONOS } from '../datos.js';
+import { CURSO, SEMANAS, LECCIONES, VIDEOS, TELEFONOS, miniatura as urlMini } from '../datos.js';
 import { E, guardar, calendario, hecha, estadoDe, empezada, resumen, segundosDe, notaSemana, marcarHecha, marcarModulo, moduloHecho, reajustarDesdeHoy } from '../estado.js';
 import { esc, fmt, hoyISO, mayus, dos, minutos, decimal, plural, reloj, retardo } from '../util.js';
 import { ico, icoTipo, aviso, refrescar } from '../ui.js';
@@ -156,7 +156,7 @@ export const montarComunes = (raiz) => {
 const miniatura = (lec) => {
   const v = lec.video && VIDEOS[lec.video];
   if (v && v.tipo === 'youtube') {
-    return `<img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy">`;
+    return `<img src="${urlMini(v)}" alt="">`;
   }
   return `<div class="mini-plana">${icoTipo(lec)}</div>`;
 };

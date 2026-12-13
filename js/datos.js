@@ -33,14 +33,19 @@ export const NOTA_MINIMA = 8;
 // origen: 'plan'       → el PDF traía el enlace directo al vídeo.
 //         'localizado' → el PDF solo daba la búsqueda en el canal; se ha localizado
 //                        el vídeo en el canal oficial por su título.
+// Miniatura de YouTube. No todos los vídeos tienen la grande (1280 px): «mini» dice cuál usar
+// y «poster», si hay un fotograma más nítido para el reproductor.
+export const miniatura = (v, grande = false) =>
+  v && v.tipo === 'youtube' ? `https://i.ytimg.com/vi/${v.id}/${(grande && v.poster) || v.mini || 'maxresdefault'}.jpg` : null;
+
 export const VIDEOS = {
   masterclass: {
-    tipo: 'youtube', id: 'VNA-oq2CG2I', mini: 'sd', dur: 7349, incrustable: true, origen: 'plan',
+    tipo: 'youtube', id: 'VNA-oq2CG2I', mini: 'sddefault', poster: 'maxres3', dur: 7349, incrustable: true, origen: 'plan',
     autor: 'Marian Rojas Estapé', canal: 'Marian Rojas-Estapé OFICIAL',
     titulo: 'Cómo recuperar tu mente y volver a sentir paz (masterclass)',
   },
   somos: {
-    tipo: 'youtube', id: 'sEOW81NH-Fs', mini: 'sd', dur: 141, incrustable: true, origen: 'localizado',
+    tipo: 'youtube', id: 'sEOW81NH-Fs', mini: 'sddefault', dur: 141, incrustable: true, origen: 'localizado',
     autor: 'Patri Psicóloga', canal: 'Patri Psicóloga',
     titulo: 'No somos lo que pensamos, somos lo que hacemos',
     tituloPlan: 'We are not what we think, we are what we do',
@@ -68,7 +73,7 @@ export const VIDEOS = {
       'El enlace del plan (repositorio de la UNED) ya no abre el vídeo; es la misma grabación en Canal UNED.',
   },
   elogio: {
-    tipo: 'youtube', id: 'CDvYzfMuIek', mini: 'sd', dur: 320, incrustable: true, origen: 'localizado',
+    tipo: 'youtube', id: 'CDvYzfMuIek', mini: 'sddefault', dur: 320, incrustable: true, origen: 'localizado',
     autor: 'Patri Psicóloga', canal: 'Patri Psicóloga',
     titulo: '«El elogio debilita»',
     tituloPlan: 'Praise makes you weak',
@@ -86,7 +91,7 @@ export const VIDEOS = {
     busqueda: 'https://www.youtube.com/@patripsicologa/search?query=Terapia+del+j%C3%B3dete',
   },
   autoestima: {
-    tipo: 'youtube', id: 'UwUkcPQmBnw', mini: 'sd', dur: 1828, incrustable: true, origen: 'localizado',
+    tipo: 'youtube', id: 'UwUkcPQmBnw', mini: 'sddefault', poster: 'maxres2', dur: 1828, incrustable: true, origen: 'localizado',
     autor: 'Silvia Congost', canal: 'Silvia Congost',
     titulo: 'Cómo trabajar tu autoestima y tu confianza en ti misma',
     busqueda:
@@ -100,14 +105,14 @@ export const VIDEOS = {
     busqueda: 'https://www.youtube.com/@patripsicologa/search?query=tu+cuerpo+es+perfecto',
   },
   talento: {
-    tipo: 'youtube', id: 'BSo_x9Q2ncI', mini: 'sd', dur: 42, incrustable: true, origen: 'localizado',
+    tipo: 'youtube', id: 'BSo_x9Q2ncI', mini: 'sddefault', dur: 42, incrustable: true, origen: 'localizado',
     autor: 'Patri Psicóloga', canal: 'Patri Psicóloga',
     titulo: 'Talento y fortalezas',
     tituloPlan: 'Talent and strengths',
     busqueda: 'https://www.youtube.com/@patripsicologa/search?query=talento+fortalezas',
   },
   dependencia: {
-    tipo: 'youtube', id: 'hdyQCtYps1k', mini: 'hq', dur: 4262, incrustable: true, origen: 'plan',
+    tipo: 'youtube', id: 'hdyQCtYps1k', mini: 'maxres2', dur: 4262, incrustable: true, origen: 'plan',
     autor: 'Silvia Congost', canal: 'Silvia Congost',
     titulo: 'Dependencia emocional en la pareja',
   },
