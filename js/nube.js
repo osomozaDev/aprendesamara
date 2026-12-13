@@ -81,21 +81,33 @@ const descifrar = async (clave, texto) => {
 };
 
 // ---- Servicio ----
+// Hay redes que cortan el paso al servicio sin contestar: mejor avisar pronto que dejar a la persona esperando.
+const ESPERA = 12000;
 const pedir = async (metodo, id, cuerpo, deprisa = false) => {
   const texto = cuerpo ? JSON.stringify(cuerpo) : undefined;
-  const r = await fetch(API + id, {
-    method: metodo,
-    headers: texto ? { 'Content-Type': 'application/json' } : undefined,
-    body: texto,
-    cache: 'no-store',
-    // Al cerrar la página la subida debe sobrevivir; el navegador solo lo permite con envíos pequeños.
-    keepalive: deprisa && (!texto || texto.length < 60000),
-  });
+  // La subida al cerrar la página no lleva corte: tiene que poder terminar sola.
+  const corte = deprisa ? null : new AbortController();
+  const reloj = corte && setTimeout(() => corte.abort(), ESPERA);
+  let r;
   let j = null;
   try {
-    j = await r.json();
-  } catch {
-    /* respuesta sin cuerpo */
+    r = await fetch(API + id, {
+      method: metodo,
+      headers: texto ? { 'Content-Type': 'application/json' } : undefined,
+      body: texto,
+      cache: 'no-store',
+      signal: corte?.signal,
+      // Al cerrar la página la subida debe sobrevivir; el navegador solo lo permite con envíos pequeños.
+      keepalive: deprisa && (!texto || texto.length < 60000),
+    });
+    try {
+      j = await r.json();
+    } catch (e) {
+      if (corte?.signal.aborted) throw e;
+      /* respuesta sin cuerpo */
+    }
+  } finally {
+    clearTimeout(reloj);
   }
   // «No existe» solo si lo dice el propio servicio: un 404 de otra cosa es un fallo, no un borrado.
   return { estado: r.status, j, noExiste: r.status === 404 && j?.error === 'no-existe' };
