@@ -51,6 +51,7 @@ js/nube.js            sesión (entrar, salir, contraseña) y subida/bajada del a
 js/cuenta.js          bloque «Tu cuenta» de Progreso y sus ventanas
 js/vistas/            inicio, calendario, curso, progreso, guía, acceso (entrar y alta) y admin
 nube/                 servicio de cuentas y avance (Cloudflare Worker + D1)
+relevo/               segunda dirección del servicio, en Vercel, para cuando una red corta la primera
 ```
 
 Para cambiar una jornada, un vídeo o un tramo basta con editar `js/datos.js`.
@@ -72,6 +73,26 @@ cd nube && npx wrangler d1 execute aprendesamara --local --file=esquema.sql && n
 ```
 
 Se crea un administrador de prueba con `node nuevo-usuario.mjs admin "Admin" admin --local --web=http://localhost:8472/` y se abre la web con `http://localhost:8472/?nube=http://127.0.0.1:8787`.
+
+## El relevo (`relevo/`)
+
+Hay operadoras que, a ratos, cortan las direcciones de Cloudflare donde vive el servicio (en España pasa con los bloqueos de los días de partido): la web carga, pero no deja entrar. Para eso el servicio tiene una segunda dirección en otro proveedor, `https://aprendesamara-relevo.vercel.app`, que no guarda nada: es una función de Vercel (`atender.js`) que reenvía cada petición de `/v2/…` al Worker y devuelve su respuesta.
+
+La web (`SERVICIOS` en `js/nube.js`) pregunta a las dos direcciones a la vez y usa la primera que contesta; si la que usaba deja de responder con la página abierta, vuelve a preguntar y repite el envío por la otra. Como el servicio ve todo lo que llega por el relevo como venido de la misma dirección, su freno de contraseñas falladas cuenta junta a la gente que entra por ahí.
+
+Para volver a publicarlo tras un cambio (con sesión iniciada: `npx vercel login`; la carpeta `.vercel/` que lo enlaza con el proyecto no se sube al repositorio, se recrea con `npx vercel link`):
+
+```bash
+cd relevo && npx vercel deploy --prod
+```
+
+Para probarlo en local, con el servicio también en local (apartado anterior):
+
+```bash
+cd relevo && npm run local
+```
+
+Y se abre la web con las dos direcciones, separadas por una coma: `http://localhost:8472/?nube=http://127.0.0.1:8787,http://127.0.0.1:8788`.
 
 ## Sobre los vídeos
 

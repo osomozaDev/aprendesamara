@@ -5,9 +5,10 @@
 // cuando vuelve.
 import { alGuardar, adoptar, fusionar, paraNube, tieneAvance } from './estado.js';
 
-// Direcciones del servicio (la misma base detrás de todas). Si hay más de una, se usa la primera
-// que contesta: sirve para poner un relevo cuando una red corta la dirección principal.
-const SERVICIOS = ['https://aprendesamara-nube.osomozadev.workers.dev'];
+// Direcciones del servicio: la principal y un relevo en otro proveedor («relevo/») que solo le
+// reenvía las peticiones. Hay operadoras que cortan la principal a ratos, así que se pregunta a
+// las dos y se usa la primera que contesta.
+const SERVICIOS = ['https://aprendesamara-nube.osomozadev.workers.dev', 'https://aprendesamara-relevo.vercel.app'];
 // En local se puede apuntar a otro servicio para hacer pruebas: «?nube=http://127.0.0.1:8787»
 // (o a varios, separados por comas).
 const prueba = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('nube');
@@ -90,18 +91,13 @@ const elegir = () => {
   })());
 };
 
-const pedir = async (metodo, ruta, cuerpo, { deprisa = false, anonima = false } = {}) => {
-  const texto = cuerpo ? JSON.stringify(cuerpo) : undefined;
-  const token = anonima ? null : N.token;
-  // Al cerrar la página no hay tiempo de preguntar: se usa la que ya respondía.
-  const base = deprisa ? via || DIRECCIONES[0] : await elegir();
+// Un envío a una dirección concreta. Falla (sin respuesta) si no contesta a tiempo.
+const enviar = async (base, metodo, ruta, texto, token, deprisa) => {
   // La subida al cerrar la página no lleva corte: tiene que poder terminar sola.
   const corte = deprisa ? null : new AbortController();
   const reloj = corte && setTimeout(() => corte.abort(), ESPERA);
-  let r;
-  let j = null;
   try {
-    r = await fetch(`${base}/v2/${ruta}`, {
+    const r = await fetch(`${base}/v2/${ruta}`, {
       method: metodo,
       headers: { ...(texto ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: texto,
@@ -110,17 +106,42 @@ const pedir = async (metodo, ruta, cuerpo, { deprisa = false, anonima = false } 
       // Al cerrar la página la subida debe sobrevivir; el navegador solo lo permite con envíos pequeños.
       keepalive: deprisa && (!texto || texto.length < 60000),
     });
+    let j = null;
     try {
       j = await r.json();
     } catch (e) {
       if (corte?.signal.aborted) throw e;
       /* respuesta sin cuerpo */
     }
-  } catch (e) {
-    if (DIRECCIONES.length > 1) via = null; // esta ya no responde: la próxima vez se vuelve a elegir
-    throw e;
+    return { r, j };
   } finally {
     clearTimeout(reloj);
+  }
+};
+
+const pedir = async (metodo, ruta, cuerpo, { deprisa = false, anonima = false } = {}) => {
+  const texto = cuerpo ? JSON.stringify(cuerpo) : undefined;
+  const token = anonima ? null : N.token;
+  let r;
+  let j;
+  if (deprisa) {
+    // Al cerrar la página no hay tiempo de preguntar: se usa la que ya respondía.
+    ({ r, j } = await enviar(via || DIRECCIONES[0], metodo, ruta, texto, token, true));
+  } else {
+    // Si la dirección en uso deja de contestar (un corte que empieza o termina con la página
+    // abierta), se vuelve a preguntar a todas y se repite el envío una vez por la que responda.
+    const yaElegida = !!via;
+    for (let vuelta = 0; ; vuelta++) {
+      const base = await elegir();
+      try {
+        ({ r, j } = await enviar(base, metodo, ruta, texto, token, false));
+        break;
+      } catch (e) {
+        if (DIRECCIONES.length === 1) throw e;
+        if (via === base) via = null;
+        if (vuelta > 0 || !yaElegida) throw e;
+      }
+    }
   }
   // El servicio ya no reconoce esta sesión (contraseña cambiada, usuario eliminado, caducada).
   if (r.status === 401 && j?.error === 'sesion' && token) {

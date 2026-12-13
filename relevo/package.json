@@ -1,0 +1,9 @@
+{
+  "name": "aprendesamara-relevo",
+  "private": true,
+  "type": "module",
+  "description": "Relevo del servicio de cuentas: reenvía /v2/… al servicio cuando una red corta su dirección.",
+  "scripts": {
+    "local": "DESTINO=http://127.0.0.1:8787 PORT=8788 node local.mjs"
+  }
+}
