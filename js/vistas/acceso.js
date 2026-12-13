@@ -77,18 +77,24 @@ export const alta = {
   montar: async (raiz, [token = '']) => {
     if (!nube.disponible) return;
     const caja = $('.acceso-caja', raiz);
-    const fuera = (mensaje) => {
+    // Si el enlace no vale, no hay más que hacer; si es la conexión, el enlace sigue sirviendo.
+    const fuera = (mensaje, conexion = false) => {
       caja.innerHTML = `<p class="sobre">${esc(CURSO.titulo)} / Fase 1</p>
-        <h1>No se puede usar este enlace</h1>
-        <p class="apagado">${mensaje}</p>
-        <a class="btn secundario grande ancho" href="#/entrar">Ir a la pantalla de entrada</a>`;
+        <h1>${conexion ? 'Sin conexión con la nube' : 'No se puede usar este enlace'}</h1>
+        <p class="apagado">${mensaje}${conexion ? ' El enlace sigue valiendo: puedes volver a abrirlo más tarde.' : ''}</p>
+        ${
+          conexion
+            ? '<button class="btn primario grande ancho" type="button" data-reintentar>Volver a intentar</button>'
+            : '<a class="btn secundario grande ancho" href="#/entrar">Ir a la pantalla de entrada</a>'
+        }`;
+      $('[data-reintentar]', caja)?.addEventListener('click', () => location.reload());
     };
     if (!/^[a-f0-9]{64}$/.test(token)) return fuera(ERRORES.alta);
     let quien;
     try {
       quien = await nube.verAlta(token);
     } catch (e) {
-      return fuera(textoError(e));
+      return fuera(textoError(e), e.message !== 'alta');
     }
     if (!caja.isConnected) return; // se ha cambiado de pantalla mientras se comprobaba
     caja.innerHTML = `<p class="sobre">${esc(CURSO.titulo)} / Fase 1</p>
