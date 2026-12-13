@@ -5,10 +5,13 @@
 // cuando vuelve.
 import { alGuardar, adoptar, fusionar, paraNube, tieneAvance } from './estado.js';
 
-const SERVICIO = 'https://aprendesamara-nube.osomozadev.workers.dev';
-// En local se puede apuntar a otro servicio para hacer pruebas: «?nube=http://127.0.0.1:8787».
+// Direcciones del servicio (la misma base detrás de todas). Si hay más de una, se usa la primera
+// que contesta: sirve para poner un relevo cuando una red corta la dirección principal.
+const SERVICIOS = ['https://aprendesamara-nube.osomozadev.workers.dev'];
+// En local se puede apuntar a otro servicio para hacer pruebas: «?nube=http://127.0.0.1:8787»
+// (o a varios, separados por comas).
 const prueba = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('nube');
-const API = `${prueba || SERVICIO}/v2/`;
+const DIRECCIONES = prueba ? prueba.split(',').map((d) => d.trim()).filter(Boolean) : SERVICIOS;
 
 const CLAVE = 'aprendesamara:nube';
 // «duenio» es de quién es el avance que hay en este dispositivo: se conserva aunque la sesión
@@ -60,16 +63,45 @@ const avisar = (detalle = {}) => oyentes.forEach((fn) => fn(detalle));
 // ---- Servicio ----
 // Hay redes que cortan el paso al servicio sin contestar: mejor avisar pronto que dejar a la persona esperando.
 const ESPERA = 12000;
+
+// La dirección en uso. Con más de una, se pregunta a todas a la vez y se queda la primera que
+// contesta; si después deja de responder, se vuelve a preguntar.
+let via = DIRECCIONES.length === 1 ? DIRECCIONES[0] : null;
+let eligiendo = null;
+const elegir = () => {
+  if (via) return Promise.resolve(via);
+  return (eligiendo ||= (async () => {
+    const corte = new AbortController();
+    const reloj = setTimeout(() => corte.abort(), ESPERA);
+    try {
+      via = await Promise.any(
+        DIRECCIONES.map(async (d) => {
+          const r = await fetch(`${d}/v2/hola`, { cache: 'no-store', signal: corte.signal });
+          if (!r.ok) throw new Error('hola');
+          return d;
+        }),
+      );
+      return via;
+    } finally {
+      clearTimeout(reloj);
+      corte.abort(); // las que aún no han contestado ya no hacen falta
+      eligiendo = null;
+    }
+  })());
+};
+
 const pedir = async (metodo, ruta, cuerpo, { deprisa = false, anonima = false } = {}) => {
   const texto = cuerpo ? JSON.stringify(cuerpo) : undefined;
   const token = anonima ? null : N.token;
+  // Al cerrar la página no hay tiempo de preguntar: se usa la que ya respondía.
+  const base = deprisa ? via || DIRECCIONES[0] : await elegir();
   // La subida al cerrar la página no lleva corte: tiene que poder terminar sola.
   const corte = deprisa ? null : new AbortController();
   const reloj = corte && setTimeout(() => corte.abort(), ESPERA);
   let r;
   let j = null;
   try {
-    r = await fetch(API + ruta, {
+    r = await fetch(`${base}/v2/${ruta}`, {
       method: metodo,
       headers: { ...(texto ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: texto,
@@ -84,6 +116,9 @@ const pedir = async (metodo, ruta, cuerpo, { deprisa = false, anonima = false } 
       if (corte?.signal.aborted) throw e;
       /* respuesta sin cuerpo */
     }
+  } catch (e) {
+    if (DIRECCIONES.length > 1) via = null; // esta ya no responde: la próxima vez se vuelve a elegir
+    throw e;
   } finally {
     clearTimeout(reloj);
   }

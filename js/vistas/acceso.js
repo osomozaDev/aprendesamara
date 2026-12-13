@@ -7,7 +7,7 @@ import { ico } from '../ui.js';
 
 const ERRORES = {
   credenciales: 'El usuario o la contraseña no son correctos.',
-  red: 'No se ha podido conectar con la nube. Comprueba la conexión o prueba con los datos del móvil.',
+  red: 'No se ha podido conectar con la nube. A veces la operadora corta el acceso durante unas horas: vuelve a intentarlo más tarde o prueba con otra conexión.',
   corta: `La contraseña tiene que tener al menos ${nube.MIN_CLAVE} caracteres.`,
   distintas: 'Las dos contraseñas no coinciden.',
   alta: 'Este enlace ya no vale: se ha usado o ha caducado. Pide otro a quien administra el curso.',

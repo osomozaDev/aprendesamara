@@ -159,6 +159,9 @@ const resumir = (datos) => {
 const atender = async ({ peticion, env, ruta, metodo, responder }) => {
   const db = env.DB;
 
+  // La web pregunta aquí qué dirección del servicio le responde antes de usarla.
+  if (ruta === '/v2/hola' && metodo === 'GET') return responder({ ok: true });
+
   // ---- Entrar y salir ----
   if (ruta === '/v2/entrar' && metodo === 'POST') {
     const { usuario: bruto, prueba } = await cuerpoDe(peticion);
