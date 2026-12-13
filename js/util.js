@@ -32,6 +32,8 @@ const MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
 export const fmt = {
   // «lun 14 dic»
   corta: (iso) => `${DIAS_C[diaSemana(iso)]} ${aFecha(iso).getDate()} ${MESES_C[aFecha(iso).getMonth()]}`,
+  // «Lunes»
+  dia: (iso) => mayus(DIAS_L[diaSemana(iso)]),
   // «14 dic»
   diaMes: (iso) => `${aFecha(iso).getDate()} ${MESES_C[aFecha(iso).getMonth()]}`,
   // «lunes, 14 de diciembre»

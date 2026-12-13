@@ -275,6 +275,8 @@ textarea:focus, input[type="date"]:focus { outline: 2px solid var(--marron); out
 }
 .cal-dia.finde, .cal-dia:not(.con-clase) { background: transparent; }
 .cal-dia.fuera { opacity: 0.45; }
+.cal-dia.festivo { background: repeating-linear-gradient(135deg, transparent 0 7px, var(--linea-2) 7px 8px); }
+.cal-festivo { display: none; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--gris); }
 .cal-num { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-size: 13.5px; font-weight: 700; }
 .cal-dia.es-hoy .cal-num { background: var(--hoy); color: var(--fondo); }
 .cal-clase { display: flex; align-items: flex-start; gap: 5px; min-width: 0; max-width: 100%; font-size: 12.5px; line-height: 1.25; font-weight: 600; color: var(--tinta); }
@@ -294,6 +296,7 @@ textarea:focus, input[type="date"]:focus { outline: 2px solid var(--marron); out
 .ley.hoy { background: var(--hoy); }
 .ley.atrasada { background: var(--rojo); }
 .ley.pendiente { background: var(--arena-2); }
+.ley.festivo { background: repeating-linear-gradient(135deg, transparent 0 2px, var(--campo) 2px 3px); box-shadow: inset 0 0 0 1px var(--linea); }
 .cal-detalle { background: var(--arena); border-radius: var(--radio); padding: 18px; display: grid; gap: 10px; justify-items: start; scroll-margin-bottom: 90px; }
 .cal-detalle h3 { font-size: 26px; }
 .det-semana { color: var(--gris); font-size: 14px; }
@@ -313,6 +316,9 @@ textarea:focus, input[type="date"]:focus { outline: 2px solid var(--marron); out
 .ag-meta .ico { width: 15px; height: 15px; }
 .ag-pausa { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border: 1px dashed var(--campo); border-radius: 6px; color: var(--gris); font-size: 14px; }
 .ag-pausa span { flex: 1; }
+.ag-pausa.festivos { border-style: solid; border-color: var(--linea-2); }
+.ag-pausa.festivos b { font-weight: 600; }
+.dia-festivo { padding: 8px 16px; border: 1px dashed var(--linea); border-radius: 6px; color: var(--gris); font-size: 13.5px; }
 
 /* ---------- Ventana modal y aviso ---------- */
 #capa { display: none; }
@@ -562,6 +568,7 @@ li.ok .req-ico { background: var(--marron); border-color: var(--marron); }
   .cal-dia { position: relative; }
   .cal-clase .ico { position: absolute; top: 13px; right: 8px; }
   .cal-sem:not(.lectiva) .cal-dia { min-height: 52px; }
+  .cal-festivo { display: block; }
   .cal-dia.finde { justify-items: center; }
   .poster-nota { display: block; }
   .poster-centro p { font-size: 15px; }

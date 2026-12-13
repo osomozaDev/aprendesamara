@@ -1,7 +1,7 @@
 // Calendario: vista de mes y agenda, semanas de descanso, exportar a .ics.
-import { CURSO, SEMANAS, LECCIONES } from '../datos.js';
+import { CURSO, SEMANAS, LECCIONES, esFestivo } from '../datos.js';
 import { E, guardar, calendario, hecha, estadoDe, marcarHecha, alternarPausa, fijarInicio, reajustarDesdeHoy } from '../estado.js';
-import { $, esc, fmt, hoyISO, sumar, lunesDe, aFecha, aISO, mayus, dos, descargar } from '../util.js';
+import { $, esc, fmt, hoyISO, sumar, lunesDe, diaSemana, aFecha, aISO, mayus, dos, descargar } from '../util.js';
 import { ico, icoTipo, aviso, modal, refrescar, actualizarCabecera } from '../ui.js';
 import { citaDe, tramoTxt, bloqueDia, montarComunes, pie } from './inicio.js';
 
@@ -10,11 +10,29 @@ let sel = null; // día seleccionado
 
 const ETIQUETA = { hecha: 'Hecha', hoy: 'Hoy', atrasada: 'Atrasada', pendiente: 'Pendiente' };
 
-const rango = (lunes) => {
-  const vie = sumar(lunes, 4);
-  const mismoMes = lunes.slice(0, 7) === vie.slice(0, 7);
-  return `${mismoMes ? aFecha(lunes).getDate() : fmt.diaMes(lunes)} – ${fmt.diaMes(vie)}`;
+const entre = (a, b) => `${a.slice(0, 7) === b.slice(0, 7) ? aFecha(a).getDate() : fmt.diaMes(a)} – ${fmt.diaMes(b)}`;
+const rango = (lunes) => entre(lunes, sumar(lunes, 4));
+// Una semana del plan puede partirse por un festivo: va de su primera a su última jornada.
+const rangoSemana = (s, cal) => entre(cal.porLeccion[s.lecciones[0].id], cal.porLeccion[s.lecciones[4].id]);
+
+// Festivos de lunes a viernes que quedan entre dos fechas (sin contarlas).
+const festivosEntre = (a, b) => {
+  const dias = [];
+  for (let f = sumar(a, 1); f < b; f = sumar(f, 1)) if (diaSemana(f) < 5 && esFestivo(f)) dias.push(f);
+  return dias;
 };
+// «24, 25 y 31 dic y 1 ene»: los días de un mismo mes comparten el nombre del mes.
+const listaDias = (dias) => {
+  const y = (t) => (t.length > 1 ? `${t.slice(0, -1).join(', ')} y ${t[t.length - 1]}` : t[0]);
+  const meses = [];
+  for (const f of dias) {
+    const ultimo = meses[meses.length - 1];
+    if (ultimo && ultimo.mes === f.slice(0, 7)) ultimo.dias.push(f);
+    else meses.push({ mes: f.slice(0, 7), dias: [f] });
+  }
+  return meses.map((m) => `${y(m.dias.map((f) => aFecha(f).getDate()))} ${fmt.diaMes(m.dias[0]).split(' ')[1]}`).join(' y ');
+};
+const notaFestivos = (dias) => `${dias.length > 1 ? 'Festivos' : 'Festivo'} · ${listaDias(dias)} · sin clase`;
 
 const vistaActiva = () => E.vistaCal || (window.innerWidth < 760 ? 'agenda' : 'mes');
 
@@ -25,7 +43,7 @@ const detalle = (fecha, cal, hoy) => {
     const sig = LECCIONES.find((l) => cal.porLeccion[l.id] > fecha);
     const descanso = cal.pausasActivas.includes(lunesDe(fecha));
     return `<p class="sobre">${mayus(fmt.larga(fecha))}</p>
-      <h3>${descanso ? 'Semana de descanso' : 'Sin clase'}</h3>
+      <h3>${esFestivo(fecha) ? 'Festivo, sin clase' : descanso ? 'Semana de descanso' : 'Sin clase'}</h3>
       <p class="apagado">${
         sig
           ? `La siguiente jornada es el ${fmt.media(cal.porLeccion[sig.id])}: «${esc(sig.titulo)}».`
@@ -66,7 +84,7 @@ const vistaMes = (cal, hoy) => {
     if (s) {
       const completa = s.lecciones.every((l) => hecha(l.id));
       banda = `<div class="cal-banda">
-        <span class="cal-banda-txt"><b>Semana ${dos(s.n)}</b> ${esc(s.titulo)}</span>
+        <span class="cal-banda-txt"><b>Semana ${dos(s.n)}</b> ${esc(s.titulo)}${cal.lunesSemana[s.n] !== lunes ? ' (continúa)' : ''}</span>
         ${completa ? `<span class="cal-banda-ok">${ico('check')} Completa</span>` : `<button class="enlace" data-accion="pausa" data-lunes="${lunes}" title="Mueve esta semana y las siguientes siete días">Descansar<span class="solo-ancho"> esta semana</span></button>`}
       </div>`;
     } else if (pausa) {
@@ -80,12 +98,13 @@ const vistaMes = (cal, hoy) => {
       const f = sumar(lunes, i);
       const lec = cal.porFecha[f];
       const est = lec ? estadoDe(lec, cal, hoy) : '';
-      const clases = ['cal-dia', i > 4 && 'finde', f.slice(0, 7) !== mes && 'fuera', f === hoy && 'es-hoy', f === sel && 'sel', lec && `est-${est}`, lec && 'con-clase']
+      const festivo = i < 5 && esFestivo(f);
+      const clases = ['cal-dia', i > 4 && 'finde', festivo && 'festivo', f.slice(0, 7) !== mes && 'fuera', f === hoy && 'es-hoy', f === sel && 'sel', lec && `est-${est}`, lec && 'con-clase']
         .filter(Boolean)
         .join(' ');
-      celdas += `<button class="${clases}" data-accion="dia" data-fecha="${f}" aria-label="${esc(fmt.larga(f))}${lec ? `: ${esc(lec.titulo)} (${ETIQUETA[est].toLowerCase()})` : ''}" ${f === sel ? 'aria-current="date"' : ''}>
+      celdas += `<button class="${clases}" data-accion="dia" data-fecha="${f}" aria-label="${esc(fmt.larga(f))}${lec ? `: ${esc(lec.titulo)} (${ETIQUETA[est].toLowerCase()})` : festivo ? ': festivo, sin clase' : ''}" ${f === sel ? 'aria-current="date"' : ''}>
         <span class="cal-num">${aFecha(f).getDate()}</span>
-        ${lec ? `<span class="cal-clase">${est === 'hecha' ? ico('check') : icoTipo(lec)}<span>${esc(lec.titulo)}</span></span>` : ''}
+        ${lec ? `<span class="cal-clase">${est === 'hecha' ? ico('check') : icoTipo(lec)}<span>${esc(lec.titulo)}</span></span>` : festivo ? '<span class="cal-festivo">Festivo</span>' : ''}
       </button>`;
     }
     filas += `<div class="cal-sem ${s ? 'lectiva' : pausa ? 'pausa' : ''}">${banda}<div class="cal-fila">${celdas}</div></div>`;
@@ -104,6 +123,7 @@ const vistaMes = (cal, hoy) => {
       <p class="cal-leyenda">
         <span><i class="ley hecha"></i>Hecha</span><span><i class="ley hoy"></i>Hoy</span>
         <span><i class="ley atrasada"></i>Atrasada</span><span><i class="ley pendiente"></i>Pendiente</span>
+        <span><i class="ley festivo"></i>Festivo</span>
       </p>
     </div>
     <aside class="cal-detalle" id="calDetalle">${detalle(sel, cal, hoy)}</aside>
@@ -114,18 +134,32 @@ const vistaMes = (cal, hoy) => {
 // Una hoja por semana, igual que en el plan: cinco días con su casilla y las notas de la semana.
 const vistaAgenda = (cal, hoy) => {
   let html = '';
-  for (let lunes = cal.inicio; lunes <= cal.lunesSemana[8]; lunes = sumar(lunes, 7)) {
-    const s = cal.semanaPorLunes[lunes];
-    if (!s) {
+  let anterior = null; // última jornada pintada, para avisar de los festivos que quedan en medio
+  for (let lunes = cal.inicio; lunes <= lunesDe(cal.fin); lunes = sumar(lunes, 7)) {
+    if (cal.pausasActivas.includes(lunes)) {
       html += `<div class="ag-pausa">${ico('pausa')}<span><b>Semana de descanso</b> · ${rango(lunes)}</span>
         <button class="enlace" data-accion="pausa" data-lunes="${lunes}">Quitar descanso</button></div>`;
       continue;
     }
+    const s = cal.semanaPorLunes[lunes];
+    // Sin clase, o segunda mitad de una semana partida por un festivo (ya pintada en su hoja).
+    if (!s || cal.lunesSemana[s.n] !== lunes) continue;
     const hechas = s.lecciones.filter((l) => hecha(l.id)).length;
+    const primera = cal.porLeccion[s.lecciones[0].id];
+    const antes = anterior ? festivosEntre(anterior, primera) : [];
+    if (antes.length) html += `<div class="ag-pausa festivos">${ico('pausa')}<span><b>${notaFestivos(antes)}</b></span></div>`;
+    const dias = s.lecciones
+      .map((l) => {
+        const f = cal.porLeccion[l.id];
+        const medio = anterior && l !== s.lecciones[0] ? festivosEntre(anterior, f) : [];
+        anterior = f;
+        return `${medio.length ? `<li class="dia-festivo">${notaFestivos(medio)}</li>` : ''}${bloqueDia(l, cal, hoy)}`;
+      })
+      .join('');
     html += `<section class="hoja" id="semana-${s.n}">
       <header class="hoja-cab">
         <div>
-          <p class="sobre">Semana ${dos(s.n)} / 10 horas / ${rango(lunes)}</p>
+          <p class="sobre">Semana ${dos(s.n)} / 10 horas / ${rangoSemana(s, cal)}</p>
           <h2>${esc(s.titulo)}</h2>
           <p class="apagado">${esc(s.objetivo)}</p>
         </div>
@@ -134,7 +168,7 @@ const vistaAgenda = (cal, hoy) => {
           ${hechas < 5 ? `<button class="enlace" data-accion="pausa" data-lunes="${lunes}" title="Mueve esta semana y las siguientes siete días">Descansar esta semana</button>` : ''}
         </div>
       </header>
-      <ul class="dias">${s.lecciones.map((l) => bloqueDia(l, cal, hoy)).join('')}</ul>
+      <ul class="dias">${dias}</ul>
       <label class="campo obs"><span>Mis notas y observaciones</span><small>${esc(CURSO.observaciones)}</small>
         <textarea rows="4" data-obs="s${s.n}">${esc(E.observaciones[`s${s.n}`] || '')}</textarea></label>
     </section>`;
@@ -236,7 +270,7 @@ export const pintar = () => {
   return `<div class="pagina calendario">
     <header class="pag-cab">
       <div>
-        <p class="sobre">Del ${fmt.diaMes(cal.inicio)} al ${fmt.diaMes(cal.fin)} · 8 semanas · 40 jornadas</p>
+        <p class="sobre">Del ${fmt.diaMes(cal.primera)} al ${fmt.diaMes(cal.fin)} · 8 semanas · 40 jornadas${festivosEntre(cal.primera, cal.fin).length ? ` · sin clase el ${listaDias(festivosEntre(cal.primera, cal.fin))}` : ''}</p>
         <h1>Calendario</h1>
       </div>
       <div class="pag-acciones">

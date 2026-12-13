@@ -1,5 +1,5 @@
 // Progreso de la alumna. Vive en el navegador (localStorage): sin cuentas ni servidor.
-import { SEMANAS, LECCIONES, POR_ID, RUBRICA, VIDEOS, pasosDe, NOTA_MINIMA } from './datos.js';
+import { SEMANAS, LECCIONES, POR_ID, RUBRICA, VIDEOS, pasosDe, NOTA_MINIMA, esFestivo } from './datos.js';
 import { sumar, lunesDe, diaSemana, hoyISO } from './util.js';
 
 const CLAVE = 'aprendesamara:v1';
@@ -82,30 +82,41 @@ export const alternarPausa = (lunes) => {
   guardar();
 };
 
-// Reparte las 8 semanas en lunes consecutivos, saltando las semanas de descanso.
-export const calendario = () => {
+// Reparte las 40 jornadas a partir del lunes de inicio. Los festivos y las semanas de descanso
+// no tienen clase: la jornada que caería ahí pasa al siguiente día lectivo, y la semana siguiente
+// del plan empieza el lunes posterior, para que el resto siga yendo de lunes a viernes.
+export const calendario = (inicio = E.inicio, listaPausas = E.pausas) => {
   const porLeccion = {};
   const porFecha = {};
-  const lunesSemana = {};
-  const semanaPorLunes = {};
+  const lunesSemana = {}; // lunes en que empieza cada semana del plan
+  const semanaPorLunes = {}; // semana del plan que tiene clase en cada semana natural
   const pausasActivas = [];
-  const pausas = new Set(E.pausas);
-  let lunes = E.inicio;
-  for (const s of SEMANAS) {
-    while (pausas.has(lunes)) {
-      pausasActivas.push(lunes);
-      lunes = sumar(lunes, 7);
+  const pausas = new Set(listaPausas);
+  const lectivo = (f) => {
+    for (;;) {
+      const lunes = lunesDe(f);
+      if (pausas.has(lunes)) {
+        if (!pausasActivas.includes(lunes)) pausasActivas.push(lunes);
+        f = sumar(lunes, 7);
+      } else if (diaSemana(f) > 4) f = sumar(lunes, 7);
+      else if (esFestivo(f)) f = sumar(f, 1);
+      else return f;
     }
-    lunesSemana[s.n] = lunes;
-    semanaPorLunes[lunes] = s;
-    s.lecciones.forEach((l, i) => {
-      const f = sumar(lunes, i);
+  };
+  let f = inicio;
+  for (const s of SEMANAS) {
+    for (const l of s.lecciones) {
+      f = lectivo(f);
+      const lunes = lunesDe(f);
+      if (!lunesSemana[s.n]) lunesSemana[s.n] = lunes;
+      semanaPorLunes[lunes] = s;
       porLeccion[l.id] = f;
       porFecha[f] = l;
-    });
-    lunes = sumar(lunes, 7);
+      f = sumar(f, 1);
+    }
+    f = sumar(lunesDe(sumar(f, -1)), 7);
   }
-  return { porLeccion, porFecha, lunesSemana, semanaPorLunes, pausasActivas, inicio: E.inicio, fin: porLeccion.s8d5 };
+  return { porLeccion, porFecha, lunesSemana, semanaPorLunes, pausasActivas, inicio, primera: porLeccion.s1d1, fin: porLeccion.s8d5 };
 };
 
 // Mueve el plan para que la primera jornada pendiente caiga de hoy en adelante.
@@ -113,9 +124,10 @@ export const reajustarDesdeHoy = () => {
   const pendiente = LECCIONES.find((l) => !E.hechas[l.id]);
   if (!pendiente) return;
   const hoy = hoyISO();
-  let lunes = lunesDe(hoy);
-  if (pendiente.d < diaSemana(hoy)) lunes = sumar(lunes, 7);
-  E.inicio = sumar(lunes, -7 * (pendiente.semana - 1));
+  // El lunes de inicio más temprano con el que esa jornada no queda en el pasado.
+  let inicio = sumar(lunesDe(hoy), -7 * (pendiente.semana + 4));
+  while (calendario(inicio, []).porLeccion[pendiente.id] < hoy) inicio = sumar(inicio, 7);
+  E.inicio = inicio;
   E.pausas = [];
   guardar();
 };

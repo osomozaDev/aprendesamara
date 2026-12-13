@@ -491,7 +491,7 @@ const panelRepaso = (l, cal) => {
         const notas = [...(E.notas[x.id] || [])].sort((a, b) => b.creada.localeCompare(a.creada));
         return `<section class="ficha repaso">
           <div class="repaso-cab">
-            <div><p class="sobre">${x.dia} · ${fmt.diaMes(cal.porLeccion[x.id])}</p><h3>${x.n}. ${esc(x.titulo)}</h3></div>
+            <div><p class="sobre">${fmt.dia(cal.porLeccion[x.id])} · ${fmt.diaMes(cal.porLeccion[x.id])}</p><h3>${x.n}. ${esc(x.titulo)}</h3></div>
             <a class="btn secundario" href="#/curso/${x.id}">Abrir la clase</a>
           </div>
           <p class="apagado">${esc(citaDe(x))}</p>

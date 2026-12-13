@@ -39,7 +39,7 @@ export const bloqueDia = (l, cal, hoy, { compacto = false } = {}) => {
   const chip = est === 'hoy' ? '<b class="hoy-chip">Hoy</b>' : est === 'atrasada' ? '<b class="hoy-chip rojo">Atrasada</b>' : '';
   return `<li class="dia-b est-${est} ${l.tipo === 'evaluacion' ? 'viernes' : ''}">
     <div class="dia-cuerpo">
-      <p class="dia-etq"><span class="dia-nombre">■ ${l.dia} ${fmt.diaMes(f)}</span> · ${esc(l.titulo)} ${chip}</p>
+      <p class="dia-etq"><span class="dia-nombre">■ ${fmt.dia(f)} ${fmt.diaMes(f)}</span> · ${esc(l.titulo)} ${chip}</p>
       <p class="dia-cita">${l.tipo === 'evaluacion' ? esc(l.tarea) : `${esc(citaDe(l))} <span class="dia-dur">(${esc(duracionTxt(l).toLowerCase())})</span>`}</p>
       <a class="dia-enlace" href="#/curso/${l.id}">${enlaceTxt(l)}</a>
       ${
@@ -170,7 +170,7 @@ const tarjetaClase = (lec, cal, { sobre, titular, texto, boton, extra = '' }) =>
     <div class="hoy-cuerpo">
       <p class="sobre">${sobre}</p>
       <h2>${titular}</h2>
-      <p class="hoy-clase"><b>${lec.n}. ${esc(lec.titulo)}</b> · Semana ${dos(s.n)}, ${lec.dia.toLowerCase()} ${fmt.diaMes(cal.porLeccion[lec.id])}</p>
+      <p class="hoy-clase"><b>${lec.n}. ${esc(lec.titulo)}</b> · Semana ${dos(s.n)}, ${fmt.dia(cal.porLeccion[lec.id]).toLowerCase()} ${fmt.diaMes(cal.porLeccion[lec.id])}</p>
       <p class="hoy-cita">${esc(citaDe(lec))}${lec.tipo === 'video' ? ` <span class="pastilla">${esc(duracionTxt(lec))}</span>` : ''}</p>
       <p class="hoy-ej"><span>${lec.tipo === 'evaluacion' ? 'Tarea' : 'Ejercicio'}</span>${esc(lec.tarea || lec.ejercicio)}</p>
       ${texto ? `<p class="hoy-texto">${texto}</p>` : ''}
@@ -204,11 +204,11 @@ const heroe = (hoy, cal) => {
   const atrasadas = LECCIONES.filter((l) => !hecha(l.id) && cal.porLeccion[l.id] < hoy);
   const seguir = empezada(pendiente.id) ? 'Continuar la clase' : 'Empezar la clase';
 
-  if (hoy < cal.inicio) {
+  if (hoy < cal.primera) {
     return tarjetaClase(pendiente, cal, {
       sobre: 'Tu plan está listo',
-      titular: `Empiezas el ${fmt.media(cal.inicio)}`,
-      texto: `Ocho semanas, de lunes a viernes, hasta el ${fmt.media(cal.fin)}. Si prefieres otra fecha, cámbiala en el calendario.`,
+      titular: `Empiezas el ${fmt.media(cal.primera)}`,
+      texto: `Ocho semanas, de lunes a viernes y sin clase en los festivos de Navidad, hasta el ${fmt.media(cal.fin)}. Si prefieres otra fecha, cámbiala en el calendario.`,
       boton: 'Ver la primera clase',
       extra: `<a class="btn secundario" href="#/calendario">Ver el calendario</a>`,
     });
