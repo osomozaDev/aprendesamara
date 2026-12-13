@@ -7,7 +7,7 @@ Es una web estática (HTML, CSS y JavaScript sin compilar): se abre tal cual y f
 ## Qué tiene
 
 - **Inicio**: qué toca hoy, con el botón para entrar a la clase, la semana en curso y el recorrido de los ocho módulos.
-- **Calendario**: vista de mes y agenda por semanas (las hojas del plan, con casilla por jornada y «Mis notas y observaciones»). Se puede cambiar el lunes de inicio, añadir semanas de descanso, mover el plan a hoy y exportarlo a Google Calendar, Apple u Outlook (`.ics`). Sin clase el 24, 25 y 31 de diciembre ni el 1 de enero (lista `FESTIVOS` en `js/datos.js`): la jornada pasa al siguiente día lectivo y la semana siguiente empieza el lunes posterior.
+- **Calendario**: vista de mes y agenda por semanas (las hojas del plan, con casilla por jornada y «Mis notas y observaciones»). Se puede cambiar el lunes de inicio, añadir semanas de descanso, mover el plan a hoy y exportarlo a Google Calendar, Apple u Outlook (`.ics`). Sin clase el 24, 25 y 31 de diciembre ni el 1 y el 6 de enero (lista `FESTIVOS` en `js/datos.js`): la jornada pasa al siguiente día lectivo y la semana siguiente empieza el lunes posterior.
 - **Curso**: reproductor tipo Udemy. Vídeo a la izquierda, temario por secciones a la derecha y, debajo, pestañas de descripción, ejercicio, notas (con el minuto del vídeo) y plan de la jornada. Cada clase arranca y para en el tramo que marca el plan y recuerda por dónde ibas.
 - **Viernes**: tarea, ficha de conceptos, ejemplos, dudas y fuentes, autoevaluación con la rúbrica (30 / 25 / 20 / 15 / 10) y repaso de la semana.
 - **Progreso**: jornadas, horas, entregas, nota por módulo, criterios para pasar a la fase 2 y «Mi balance final».

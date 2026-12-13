@@ -297,8 +297,8 @@ export const SEMANAS = [
 
 export const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
 
-// Días sin clase todos los años («MM-DD»): Nochebuena, Navidad, Nochevieja y Año Nuevo.
-export const FESTIVOS = ['12-24', '12-25', '12-31', '01-01'];
+// Días sin clase todos los años («MM-DD»): Nochebuena, Navidad, Nochevieja, Año Nuevo y Reyes.
+export const FESTIVOS = ['12-24', '12-25', '12-31', '01-01', '01-06'];
 export const esFestivo = (iso) => FESTIVOS.includes(iso.slice(5));
 
 // Lista plana de las 40 jornadas, con número, semana y tipo ya resueltos.
