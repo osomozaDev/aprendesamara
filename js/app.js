@@ -1,7 +1,9 @@
 // Arranque y enrutador (rutas con #: funciona tal cual en GitHub Pages).
 import { asegurarInicio, guardar, recargar } from './estado.js';
 import { $, $$ } from './util.js';
-import { actualizarCabecera, alRefrescar } from './ui.js';
+import { actualizarCabecera, alRefrescar, aviso } from './ui.js';
+import * as nube from './nube.js';
+import { abrirCodigo } from './sincro.js';
 import * as inicio from './vistas/inicio.js';
 import * as calendario from './vistas/calendario.js';
 import * as curso from './vistas/curso.js';
@@ -36,15 +38,35 @@ const pintar = () => {
   rutaPintada = ruta;
 };
 
-asegurarInicio();
-alRefrescar(pintar);
-window.addEventListener('hashchange', pintar);
-window.addEventListener('pagehide', guardar);
-window.addEventListener('storage', (e) => {
-  if (!recargar(e.key)) return;
+// El progreso ha cambiado desde fuera (otra pestaña o la nube): se repinta sin interrumpir
+// a quien está escribiendo o viendo una clase.
+const alCambiarFuera = () => {
   asegurarInicio();
   const escribiendo = /^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName || '');
   if (!escribiendo && document.body.dataset.vista !== 'curso') pintar();
   else actualizarCabecera();
+};
+
+// «#/vincular/CÓDIGO»: enlace que une este dispositivo a un avance ya sincronizado.
+const enlaceDeVinculo = () => {
+  const m = location.hash.match(/^#\/vincular\/([A-Za-z0-9-]+)/);
+  if (!m) return false;
+  history.replaceState(null, '', `${location.pathname}${location.search}#/progreso`);
+  pintar();
+  abrirCodigo(m[1]);
+  return true;
+};
+
+asegurarInicio();
+alRefrescar(pintar);
+window.addEventListener('hashchange', () => enlaceDeVinculo() || pintar());
+window.addEventListener('pagehide', guardar);
+window.addEventListener('storage', (e) => recargar(e.key) && alCambiarFuera());
+nube.alCambiar(({ remoto, propio, desvinculada }) => {
+  if (desvinculada) aviso('La sincronización se ha desactivado desde otro dispositivo');
+  if (!remoto) return;
+  alCambiarFuera();
+  if (!propio) aviso('Avance actualizado desde otro dispositivo');
 });
-pintar();
+if (!enlaceDeVinculo()) pintar();
+nube.iniciar();

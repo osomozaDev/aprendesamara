@@ -1,4 +1,5 @@
-// Progreso de la alumna. Vive en el navegador (localStorage): sin cuentas ni servidor.
+// Progreso de la alumna. Vive en el navegador (localStorage); si se activa la sincronización,
+// «nube.js» sube además una copia cifrada para verlo igual en otros dispositivos.
 import { SEMANAS, LECCIONES, POR_ID, RUBRICA, VIDEOS, pasosDe, NOTA_MINIMA, esFestivo } from './datos.js';
 import { sumar, lunesDe, diaSemana, hoyISO } from './util.js';
 
@@ -18,7 +19,8 @@ const base = () => ({
   balance: '', // mi balance final
   distingue: false, // criterio final: acompañamiento educativo ≠ intervención sanitaria
   ultima: null, // última clase abierta
-  vistaCal: null, // 'mes' | 'agenda'
+  vistaCal: null, // 'mes' | 'agenda' (preferencia de este dispositivo: no se sincroniza)
+  mod: 0, // cuándo cambió por última vez (ms)
 });
 
 const leer = () => {
@@ -32,19 +34,83 @@ const leer = () => {
 
 export let E = leer();
 
-export const guardar = () => {
+const escribir = () => {
   try {
     localStorage.setItem(CLAVE, JSON.stringify(E));
   } catch {
     /* almacenamiento lleno o bloqueado: se sigue en memoria */
   }
 };
+// Lo que viaja a la nube: todo menos las preferencias propias de cada dispositivo.
+export const paraNube = () => ({ ...E, vistaCal: null });
+const huella = () => JSON.stringify({ ...E, mod: 0 });
+const huellaNube = () => JSON.stringify({ ...paraNube(), mod: 0 });
+let guardado = huella();
+let compartido = huellaNube();
+const oyentes = [];
+// Avisa cada vez que cambia algo de lo que se sincroniza.
+export const alGuardar = (fn) => oyentes.push(fn);
+
+export const guardar = () => {
+  const ahora = huella();
+  if (ahora === guardado) return; // nada nuevo: no se reescribe
+  guardado = ahora;
+  const nube = huellaNube();
+  const cambia = nube !== compartido;
+  compartido = nube;
+  if (cambia) E.mod = Date.now();
+  escribir();
+  if (cambia) oyentes.forEach((fn) => fn());
+};
 
 // Otra pestaña ha guardado: se adopta su estado para no pisarlo al guardar desde esta.
 export const recargar = (clave) => {
   if (clave && clave !== CLAVE) return false;
   E = leer();
+  guardado = huella();
+  compartido = huellaNube();
   return true;
+};
+
+// ---- Sincronización entre dispositivos ----
+// Sustituye el progreso por el que llega de la nube, sin avisar de vuelta a la sincronización.
+export const adoptar = (datos) => {
+  E = { ...base(), ...datos, vistaCal: E.vistaCal };
+  guardado = huella();
+  compartido = huellaNube();
+  escribir();
+};
+
+export const tieneAvance = (e = E) =>
+  [e.hechas, e.respuestas, e.notas, e.entregas, e.rubrica, e.observaciones].some((o) => o && Object.keys(o).length > 0) || !!(e.balance || '').trim();
+
+// Junta dos copias que han cambiado por separado sin perder nada hecho: gana lo completado en
+// cualquiera de las dos y, en los textos y ajustes, la copia que se tocó más tarde.
+export const fusionar = (a, b) => {
+  const [viejo, nuevo] = (a.mod || 0) >= (b.mod || 0) ? [b, a] : [a, b];
+  const lleno = (v) => (typeof v === 'string' ? v.trim() !== '' : v != null);
+  const elegir = (n, v) => (lleno(n) ? n : v);
+  const porClave = (campo, juntar) => {
+    const v = viejo[campo] || {};
+    const n = nuevo[campo] || {};
+    return Object.fromEntries([...new Set([...Object.keys(v), ...Object.keys(n)])].map((k) => [k, juntar(n[k], v[k])]));
+  };
+  return {
+    ...base(),
+    ...viejo,
+    ...nuevo,
+    hechas: porClave('hechas', (n, v) => [n, v].filter(Boolean).sort()[0]),
+    pasos: porClave('pasos', (n = {}, v = {}) => Object.fromEntries([...new Set([...Object.keys(v), ...Object.keys(n)])].map((p) => [p, !!(n[p] || v[p])]))),
+    respuestas: porClave('respuestas', elegir),
+    observaciones: porClave('observaciones', elegir),
+    notas: porClave('notas', (n = [], v = []) => [...v.filter((x) => !n.some((y) => y.id === x.id)), ...n]),
+    pos: porClave('pos', (n = 0, v = 0) => Math.max(n, v)),
+    entregas: porClave('entregas', (n = {}, v = {}) => Object.fromEntries([...new Set([...Object.keys(v), ...Object.keys(n)])].map((c) => [c, elegir(n[c], v[c])]))),
+    rubrica: porClave('rubrica', (n = {}, v = {}) => ({ ...v, ...n })),
+    balance: elegir(nuevo.balance, viejo.balance) || '',
+    distingue: !!(a.distingue || b.distingue),
+    mod: Date.now(),
+  };
 };
 
 export const exportar = () => JSON.stringify({ app: 'aprendesamara', exportado: new Date().toISOString(), datos: E }, null, 2);

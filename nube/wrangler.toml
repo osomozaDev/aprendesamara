@@ -1,0 +1,9 @@
+name = "aprendesamara-nube"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "aprendesamara"
+database_id = "6386b960-345c-43b0-bc36-90a632bfa7b4"

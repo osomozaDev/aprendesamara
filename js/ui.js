@@ -28,6 +28,10 @@ const TRAZOS = {
   rejilla: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/>',
   papelera: '<path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12a1.5 1.5 0 0 0 1.5 1.5h5.4a1.5 1.5 0 0 0 1.5-1.5L17 7"/>',
   flecha: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  nube: '<path d="M7.2 18.5a4 4 0 0 1-.7-7.9 5.6 5.6 0 0 1 10.8-1.3 4.6 4.6 0 0 1-.3 9.2z"/>',
+  sincro: '<path d="M19 5v4.5h-4.5"/><path d="M5 19v-4.5h4.5"/><path d="M18.4 9.5A7 7 0 0 0 6 8.2M5.6 14.5A7 7 0 0 0 18 15.8"/>',
+  copiar: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 5.5V5A1.5 1.5 0 0 0 14 3.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h.5"/>',
+  movil: '<rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 17.8h2"/>',
 };
 
 export const ico = (nombre, clase = '') =>

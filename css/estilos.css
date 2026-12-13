@@ -138,7 +138,7 @@ body[data-vista="curso"] .pie-nav { display: none; }
 .campo > small { color: var(--gris); font-size: 13.5px; }
 .campo.obs > span { font-size: 13px; letter-spacing: 0.05em; text-transform: uppercase; }
 .guardado { font-style: normal; font-weight: 500; color: var(--gris); font-size: 13px; text-transform: none; letter-spacing: 0; }
-textarea, input[type="date"] {
+textarea, input[type="date"], input[type="text"] {
   width: 100%; padding: 12px 14px;
   border: 1px solid var(--campo); border-radius: 6px; background: var(--papel);
   font-size: 16px; line-height: 1.5; resize: vertical;
@@ -330,6 +330,14 @@ textarea:focus, input[type="date"]:focus { outline: 2px solid var(--marron); out
 .modal-cuerpo { padding: 8px 20px 20px; display: grid; gap: 12px; }
 .modal-cuerpo h3 { font-family: var(--sans); font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--marron); margin-top: 6px; }
 .modal-pie { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+.modal-pie.apilado { flex-direction: column; align-items: stretch; }
+.sincro-estado { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; font-size: 15px; color: var(--gris); }
+.sincro-estado i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--marron); }
+.sincro-estado.pendiente i { background: var(--hoy); }
+.sincro-estado.fallo i { background: var(--rojo); }
+.codigo { padding: 14px 10px; border-radius: 6px; background: var(--arena); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 19px; font-weight: 700; letter-spacing: 0.06em; text-align: center; overflow-wrap: anywhere; user-select: all; }
+.entrada-codigo { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.04em; text-transform: uppercase; }
+.error { color: var(--rojo); font-size: 14.5px; font-weight: 600; }
 .lista-pausas li { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--linea-2); font-size: 15px; }
 #aviso {
   position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 70;

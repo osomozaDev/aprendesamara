@@ -15,7 +15,14 @@ Es una web estática (HTML, CSS y JavaScript sin compilar): se abre tal cual y f
 
 ## Dónde se guarda el progreso
 
-En el propio navegador (`localStorage`). No hay cuentas ni servidor: nada sale del dispositivo. Para cambiar de móvil u ordenador, en **Progreso → Tus datos** se guarda y se recupera una copia.
+En el propio navegador (`localStorage`), así que funciona sin cuentas y sin conexión.
+
+Para ver lo mismo en el móvil y en el ordenador, en **Progreso → Móvil y ordenador** se activa la sincronización:
+
+1. En el primer dispositivo, «Activar la sincronización». Sale un código de 20 letras y números y un enlace.
+2. En el otro, se abre ese enlace (o «Ya tengo un código» y se escribe). Lo que hubiera en cada uno se junta.
+
+A partir de ahí cada cambio se sube solo a los pocos segundos y los demás dispositivos lo reciben al abrir la web o al volver a ella. Si no hay conexión se sigue trabajando y se sube después. El avance viaja y se guarda **cifrado con ese código**: el servicio solo ve un texto ilegible y quien no tenga el código no puede leerlo. No hay forma de recuperar el código si se pierde en todos los dispositivos; por eso sigue estando la copia en archivo de **Progreso → Tus datos**.
 
 ## Verlo en local
 
@@ -31,11 +38,32 @@ Y abrir <http://localhost:8472>. Para simular otra fecha: `http://localhost:8472
 index.html            carcasa y navegación
 css/estilos.css       diseño (papel crema, marrón y títulos en serif, como el PDF del plan)
 js/datos.js           temario: semanas, jornadas, vídeos, tramos y ejercicios
-js/estado.js          progreso y cálculo del calendario
+js/estado.js          progreso, cálculo del calendario y fusión de copias
+js/nube.js            sincronización: código, cifrado y subida/bajada
+js/sincro.js          bloque «Móvil y ordenador» de Progreso y sus ventanas
 js/vistas/            inicio, calendario, curso, progreso y guía
+nube/                 servicio que guarda el avance cifrado (Cloudflare Worker + D1)
 ```
 
 Para cambiar una jornada, un vídeo o un tramo basta con editar `js/datos.js`.
+
+## El servicio de sincronización (`nube/`)
+
+Un Worker de Cloudflare con una base D1 de una sola tabla (`id`, `datos`, `rev`, `actualizado`). El `id` es una huella del código y `datos` el avance ya cifrado; `rev` evita que un dispositivo pise lo que subió otro (si no coincide, la web junta las dos copias y vuelve a subir). Está publicado en `https://aprendesamara-nube.osomozadev.workers.dev` y solo acepta peticiones desde la web publicada y desde `localhost:8472`.
+
+Para volver a publicarlo tras un cambio (con sesión iniciada: `npx wrangler login`):
+
+```bash
+cd nube && npx wrangler deploy
+```
+
+Para probarlo en local, sin tocar el publicado:
+
+```bash
+cd nube && npx wrangler d1 execute aprendesamara --local --file=esquema.sql && npx wrangler dev --local --port 8787
+```
+
+Y abrir la web con `http://localhost:8472/?nube=http://127.0.0.1:8787`.
 
 ## Sobre los vídeos
 
