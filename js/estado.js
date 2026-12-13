@@ -1,0 +1,205 @@
+// Progreso de la alumna. Vive en el navegador (localStorage): sin cuentas ni servidor.
+import { SEMANAS, LECCIONES, POR_ID, RUBRICA, VIDEOS, pasosDe, NOTA_MINIMA } from './datos.js';
+import { sumar, lunesDe, diaSemana, hoyISO } from './util.js';
+
+const CLAVE = 'aprendesamara:v1';
+const base = () => ({
+  v: 1,
+  inicio: null, // lunes en que empieza el plan
+  pausas: [], // lunes de las semanas de descanso
+  hechas: {}, // { s1d1: fecha en que se completó }
+  pasos: {}, // { s1d1: { video: true, apuntes: true … } }
+  respuestas: {}, // { s1d1: 'texto del ejercicio' }
+  notas: {}, // { s1d1: [{ id, t, texto, creada }] }
+  pos: {}, // { s1d1: segundo por el que va el vídeo }
+  entregas: {}, // { s1: { respuesta, conceptos, ejemplos, dudas, fuentes } }
+  rubrica: {}, // { s1: { comprension: 8, …, seguridad: true } }
+  observaciones: {}, // { s1: 'mis notas y observaciones de la semana' }
+  balance: '', // mi balance final
+  distingue: false, // criterio final: acompañamiento educativo ≠ intervención sanitaria
+  ultima: null, // última clase abierta
+  vistaCal: null, // 'mes' | 'agenda'
+});
+
+const leer = () => {
+  try {
+    const j = JSON.parse(localStorage.getItem(CLAVE) || 'null');
+    return j && typeof j === 'object' ? { ...base(), ...j } : base();
+  } catch {
+    return base();
+  }
+};
+
+export let E = leer();
+
+export const guardar = () => {
+  try {
+    localStorage.setItem(CLAVE, JSON.stringify(E));
+  } catch {
+    /* almacenamiento lleno o bloqueado: se sigue en memoria */
+  }
+};
+
+// Otra pestaña ha guardado: se adopta su estado para no pisarlo al guardar desde esta.
+export const recargar = (clave) => {
+  if (clave && clave !== CLAVE) return false;
+  E = leer();
+  return true;
+};
+
+export const exportar = () => JSON.stringify({ app: 'aprendesamara', exportado: new Date().toISOString(), datos: E }, null, 2);
+
+export const importar = (texto) => {
+  const j = JSON.parse(texto);
+  const datos = j && j.app === 'aprendesamara' ? j.datos : null;
+  if (!datos || typeof datos !== 'object' || typeof datos.hechas !== 'object') throw new Error('formato');
+  E = { ...base(), ...datos };
+  guardar();
+};
+
+export const borrarTodo = () => {
+  E = base();
+  asegurarInicio();
+};
+
+// ---- Calendario ----
+export const proximoLunes = (iso) => (diaSemana(iso) === 0 ? iso : sumar(lunesDe(iso), 7));
+
+export const asegurarInicio = () => {
+  if (!E.inicio) {
+    E.inicio = proximoLunes(hoyISO());
+    guardar();
+  }
+};
+
+export const fijarInicio = (iso) => {
+  E.inicio = lunesDe(iso);
+  guardar();
+};
+
+export const alternarPausa = (lunes) => {
+  E.pausas = E.pausas.includes(lunes) ? E.pausas.filter((p) => p !== lunes) : [...E.pausas, lunes].sort();
+  guardar();
+};
+
+// Reparte las 8 semanas en lunes consecutivos, saltando las semanas de descanso.
+export const calendario = () => {
+  const porLeccion = {};
+  const porFecha = {};
+  const lunesSemana = {};
+  const semanaPorLunes = {};
+  const pausasActivas = [];
+  const pausas = new Set(E.pausas);
+  let lunes = E.inicio;
+  for (const s of SEMANAS) {
+    while (pausas.has(lunes)) {
+      pausasActivas.push(lunes);
+      lunes = sumar(lunes, 7);
+    }
+    lunesSemana[s.n] = lunes;
+    semanaPorLunes[lunes] = s;
+    s.lecciones.forEach((l, i) => {
+      const f = sumar(lunes, i);
+      porLeccion[l.id] = f;
+      porFecha[f] = l;
+    });
+    lunes = sumar(lunes, 7);
+  }
+  return { porLeccion, porFecha, lunesSemana, semanaPorLunes, pausasActivas, inicio: E.inicio, fin: porLeccion.s8d5 };
+};
+
+// Mueve el plan para que la primera jornada pendiente caiga de hoy en adelante.
+export const reajustarDesdeHoy = () => {
+  const pendiente = LECCIONES.find((l) => !E.hechas[l.id]);
+  if (!pendiente) return;
+  const hoy = hoyISO();
+  let lunes = lunesDe(hoy);
+  if (pendiente.d < diaSemana(hoy)) lunes = sumar(lunes, 7);
+  E.inicio = sumar(lunes, -7 * (pendiente.semana - 1));
+  E.pausas = [];
+  guardar();
+};
+
+// ---- Jornadas ----
+export const hecha = (id) => !!E.hechas[id];
+
+export const marcarHecha = (id, valor) => {
+  if (valor) {
+    E.hechas[id] = new Date().toISOString();
+    E.pasos[id] = Object.fromEntries(pasosDe(POR_ID[id]).map((p) => [p, true]));
+  } else {
+    delete E.hechas[id];
+    delete E.pasos[id];
+  }
+  guardar();
+};
+
+// Marca o desmarca las cinco jornadas de un módulo.
+export const moduloHecho = (n) => SEMANAS[n - 1].lecciones.every((l) => hecha(l.id));
+export const marcarModulo = (n, valor) => {
+  for (const l of SEMANAS[n - 1].lecciones) if (hecha(l.id) !== valor) marcarHecha(l.id, valor);
+};
+
+export const pasoHecho = (id, paso) => !!(E.pasos[id] && E.pasos[id][paso]);
+
+// Devuelve true si con este paso la jornada queda completa.
+export const fijarPaso = (id, paso, valor) => {
+  const p = (E.pasos[id] ||= {});
+  p[paso] = valor;
+  const completa = pasosDe(POR_ID[id]).every((x) => p[x]);
+  if (completa) E.hechas[id] ||= new Date().toISOString();
+  else delete E.hechas[id];
+  guardar();
+  return completa;
+};
+
+// 'hecha' | 'hoy' | 'atrasada' | 'pendiente'
+export const estadoDe = (lec, cal, hoy) => {
+  if (hecha(lec.id)) return 'hecha';
+  const f = cal.porLeccion[lec.id];
+  if (f === hoy) return 'hoy';
+  return f < hoy ? 'atrasada' : 'pendiente';
+};
+
+export const empezada = (id) =>
+  !!E.pos[id] || !!E.respuestas[id] || !!(E.notas[id] && E.notas[id].length) || Object.values(E.pasos[id] || {}).some(Boolean);
+
+// Segundos de vídeo que tocan en la jornada (null si no hay vídeo que medir).
+export const segundosDe = (lec) => {
+  if (lec.tipo !== 'video' || lec.repaso) return null;
+  const v = VIDEOS[lec.video];
+  return (lec.hasta ?? v.dur) - (lec.desde ?? 0);
+};
+
+// ---- Evaluación ----
+export const notaSemana = (n) => {
+  const r = E.rubrica[`s${n}`];
+  if (!r || RUBRICA.some((c) => typeof r[c.id] !== 'number')) return null;
+  return RUBRICA.reduce((t, c) => t + (r[c.id] * c.peso) / 100, 0);
+};
+
+export const resumen = () => {
+  const hechas = LECCIONES.filter((l) => hecha(l.id)).length;
+  const semanas = SEMANAS.map((s) => {
+    const nota = notaSemana(s.n);
+    return {
+      n: s.n,
+      hechas: s.lecciones.filter((l) => hecha(l.id)).length,
+      entrega: hecha(`s${s.n}d5`),
+      nota,
+      supera: nota !== null && nota >= NOTA_MINIMA,
+      seguridad: !!(E.rubrica[`s${s.n}`] && E.rubrica[`s${s.n}`].seguridad),
+    };
+  });
+  const notas = semanas.map((s) => s.nota).filter((x) => x !== null);
+  return {
+    hechas,
+    total: LECCIONES.length,
+    pct: Math.round((hechas / LECCIONES.length) * 100),
+    horas: hechas * 2,
+    entregas: semanas.filter((s) => s.entrega).length,
+    notaMedia: notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : null,
+    evaluadas: notas.length,
+    semanas,
+  };
+};
